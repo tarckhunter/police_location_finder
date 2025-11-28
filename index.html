@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ค้นหาพิกัด (สำหรับเจ้าหน้าที่)</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f4f7; /* สีพื้นหลังอ่อน */
+            color: #333;
+            text-align: center;
+        }
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        h2 {
+            color: #0d47a1; /* สีน้ำเงินเข้ม */
+            margin-bottom: 25px;
+            font-size: 24px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            box-sizing: border-box;
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            font-size: 18px;
+            transition: border-color 0.3s;
+        }
+        input[type="text"]:focus {
+            border-color: #0d47a1;
+            outline: none;
+        }
+        #coord-output {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: #e3f2fd; /* สีฟ้าอ่อน */
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 16px;
+            word-wrap: break-word;
+        }
+        #btn-map {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin-top: 30px;
+            background-color: #388e3c; /* สีเขียว */
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background-color 0.3s;
+        }
+        #btn-map:hover {
+            background-color: #2e7d32;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>🧭 ค้นหาพิกัดฉุกเฉิน</h2>
+        
+        <div class="input-group">
+            <label for="latInput">ละติจูด (Latitude)</label>
+            <input type="text" id="latInput" placeholder="กรอกเฉพาะตัวเลข Lat เช่น 13.7563" onkeypress="return isNumberKey(event)" onblur="checkComma(this, 'lonInput')">
+        </div>
+
+        <div class="input-group">
+            <label for="lonInput">ลองจิจูด (Longitude)</label>
+            <input type="text" id="lonInput" placeholder="กรอกเฉพาะตัวเลข Lon เช่น 100.5018" onkeypress="return isNumberKey(event)">
+        </div>
+
+        <div id="coord-output">
+            พิกัดรวม: <span id="fullCoordDisplay">รอการป้อนข้อมูล...</span>
+        </div>
+
+        <button id="btn-map" onclick="goToMap()">
+            🗺️ เปิด Google Maps ทันที
+        </button>
+    </div>
+
+    <script>
+        const latInput = document.getElementById('latInput');
+        const lonInput = document.getElementById('lonInput');
+        const fullCoordDisplay = document.getElementById('fullCoordDisplay');
+
+        // อัปเดตพิกัดรวมทันทีเมื่อมีการป้อนข้อมูล
+        latInput.addEventListener('input', updateCoordDisplay);
+        lonInput.addEventListener('input', updateCoordDisplay);
+
+        function updateCoordDisplay() {
+            const lat = latInput.value.trim();
+            const lon = lonInput.value.trim();
+            
+            if (lat && lon) {
+                fullCoordDisplay.textContent = `${lat}, ${lon}`;
+            } else if (lat) {
+                fullCoordDisplay.textContent = `${lat}, ...`;
+            } else if (lon) {
+                 fullCoordDisplay.textContent = `..., ${lon}`;
+            } else {
+                fullCoordDisplay.textContent = 'รอการป้อนข้อมูล...';
+            }
+        }
+
+        // ฟังก์ชันที่อนุญาตให้กรอกได้เฉพาะตัวเลข จุดทศนิยม และเครื่องหมายลบ
+        function isNumberKey(evt) {
+            const charCode = (evt.which) ? evt.which : evt.keyCode;
+            // 48-57 คือ 0-9
+            // 46 คือ . (จุดทศนิยม)
+            // 45 คือ - (เครื่องหมายลบ)
+            if (charCode > 31 && (charCode < 48 || charCode > 57) && charCode !== 46 && charCode !== 45) {
+                return false;
+            }
+            return true;
+        }
+        
+        // ฟังก์ชันสำหรับใส่เครื่องหมาย , อัตโนมัติและเลื่อนไปช่องถัดไป
+        function checkComma(currentInput, nextInputId) {
+            // ไม่ต้องใส่เครื่องหมาย , เพราะ Google Maps ต้องการแค่ตัวเลขคั่นด้วย , 
+            // แต่จะเน้นการย้ายโฟกัส (focus) ไปช่องต่อไปทันที
+            document.getElementById(nextInputId).focus();
+            
+            // อัปเดตผลลัพธ์ทันที
+            updateCoordDisplay();
+        }
+
+        // ฟังก์ชันสำหรับเปิด Google Maps
+        function goToMap() {
+            const lat = latInput.value.trim();
+            const lon = lonInput.value.trim();
+
+            if (!lat || !lon) {
+                alert("กรุณากรอกข้อมูล ละติจูด และ ลองจิจูด ให้ครบถ้วน");
+                return;
+            }
+
+            // สร้าง URL สำหรับ Google Maps ที่มีพิกัด Lat,Lon
+            // format: https://www.google.com/maps/search/?api=1&query=<lat>,<lon>
+            const mapUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
+            
+            // เปิดแท็บใหม่เพื่อแสดงแผนที่
+            window.open(mapUrl, '_blank');
+        }
+
+    </script>
+</body>
+</html>
